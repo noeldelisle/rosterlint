@@ -1,0 +1,5 @@
+routines:
+  - id: a
+    schedule: hourly
+  - schedule: weekly
+    colour: red

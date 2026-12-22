@@ -1,0 +1,683 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`bloated-fleet > matches the json snapshot 1`] = `
+"{
+  "tool": "rosterlint",
+  "version": "0.1.0",
+  "schemaVersion": 1,
+  "target": "examples/bloated-fleet",
+  "adapters": [
+    "generic-yaml"
+  ],
+  "summary": {
+    "agents": 12,
+    "routines": 5,
+    "errors": 5,
+    "warnings": 9,
+    "keep": 11,
+    "merge": 4,
+    "cut": 2
+  },
+  "verdicts": [
+    {
+      "kind": "agent",
+      "id": "pr-reviewer",
+      "key": "agents[0]",
+      "source": "roster.yaml",
+      "verdict": "keep",
+      "absorbs": [
+        "code-critic",
+        "security-reviewer"
+      ],
+      "rules": [
+        "RL001"
+      ]
+    },
+    {
+      "kind": "agent",
+      "id": "code-critic",
+      "key": "agents[1]",
+      "source": "roster.yaml",
+      "verdict": "merge",
+      "mergeInto": "pr-reviewer",
+      "rules": [
+        "RL001",
+        "RL004"
+      ]
+    },
+    {
+      "kind": "agent",
+      "id": "security-reviewer",
+      "key": "agents[2]",
+      "source": "roster.yaml",
+      "verdict": "merge",
+      "mergeInto": "pr-reviewer",
+      "rules": [
+        "RL001",
+        "RL004"
+      ]
+    },
+    {
+      "kind": "agent",
+      "id": "standup-scribe",
+      "key": "agents[3]",
+      "source": "roster.yaml",
+      "verdict": "keep",
+      "absorbs": [
+        "daily-digest"
+      ],
+      "rules": [
+        "RL001"
+      ]
+    },
+    {
+      "kind": "agent",
+      "id": "daily-digest",
+      "key": "agents[4]",
+      "source": "roster.yaml",
+      "verdict": "merge",
+      "mergeInto": "standup-scribe",
+      "rules": [
+        "RL001",
+        "RL006",
+        "RL004"
+      ]
+    },
+    {
+      "kind": "agent",
+      "id": "ticket-poller",
+      "key": "agents[5]",
+      "source": "roster.yaml",
+      "verdict": "keep",
+      "rules": []
+    },
+    {
+      "kind": "agent",
+      "id": "uptime-watcher",
+      "key": "agents[6]",
+      "source": "roster.yaml",
+      "verdict": "keep",
+      "rules": []
+    },
+    {
+      "kind": "agent",
+      "id": "release-captain",
+      "key": "agents[7]",
+      "source": "roster.yaml",
+      "verdict": "keep",
+      "rules": [
+        "RL006"
+      ]
+    },
+    {
+      "kind": "agent",
+      "id": "metrics-reporter",
+      "key": "agents[8]",
+      "source": "roster.yaml",
+      "verdict": "keep",
+      "rules": [
+        "RL005"
+      ]
+    },
+    {
+      "kind": "agent",
+      "id": "social-listener",
+      "key": "agents[9]",
+      "source": "roster.yaml",
+      "verdict": "keep",
+      "rules": [
+        "RL005"
+      ]
+    },
+    {
+      "kind": "agent",
+      "id": "onboarding-buddy",
+      "key": "agents[10]",
+      "source": "roster.yaml",
+      "verdict": "cut",
+      "rules": [
+        "RL005"
+      ]
+    },
+    {
+      "kind": "agent",
+      "id": "invoice-matcher",
+      "key": "agents[11]",
+      "source": "roster.yaml",
+      "verdict": "keep",
+      "rules": []
+    },
+    {
+      "kind": "routine",
+      "id": "morning-standup",
+      "key": "routines[0]",
+      "source": "roster.yaml",
+      "verdict": "keep",
+      "absorbs": [
+        "overnight-digest"
+      ],
+      "rules": [
+        "RL002"
+      ]
+    },
+    {
+      "kind": "routine",
+      "id": "overnight-digest",
+      "key": "routines[1]",
+      "source": "roster.yaml",
+      "verdict": "merge",
+      "mergeInto": "morning-standup",
+      "rules": [
+        "RL002",
+        "RL004"
+      ]
+    },
+    {
+      "kind": "routine",
+      "id": "poll-tickets",
+      "key": "routines[2]",
+      "source": "roster.yaml",
+      "verdict": "keep",
+      "rules": [
+        "RL003"
+      ]
+    },
+    {
+      "kind": "routine",
+      "id": "ping-status",
+      "key": "routines[3]",
+      "source": "roster.yaml",
+      "verdict": "keep",
+      "rules": [
+        "RL003"
+      ]
+    },
+    {
+      "kind": "routine",
+      "id": "weekly-metrics-export",
+      "key": "routines[4]",
+      "source": "roster.yaml",
+      "verdict": "cut",
+      "rules": [
+        "RL005"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "ruleId": "RL001",
+      "ruleName": "role-overlap",
+      "severity": "error",
+      "message": "3 agents overlap: \\"pr-reviewer\\", \\"code-critic\\", \\"security-reviewer\\"",
+      "entities": [
+        {
+          "kind": "agent",
+          "id": "pr-reviewer",
+          "key": "agents[0]",
+          "source": "roster.yaml"
+        },
+        {
+          "kind": "agent",
+          "id": "code-critic",
+          "key": "agents[1]",
+          "source": "roster.yaml"
+        },
+        {
+          "kind": "agent",
+          "id": "security-reviewer",
+          "key": "agents[2]",
+          "source": "roster.yaml"
+        }
+      ],
+      "action": "merge",
+      "evidence": [
+        "pr-reviewer ↔ code-critic: 75% role similarity; same output: acme/web pull requests",
+        "pr-reviewer ↔ security-reviewer: 88% role similarity",
+        "code-critic ↔ security-reviewer: 67% role similarity"
+      ],
+      "suggestion": "Merge them into one agent, or give each a distinct job and output."
+    },
+    {
+      "ruleId": "RL001",
+      "ruleName": "role-overlap",
+      "severity": "error",
+      "message": "2 agents overlap: \\"standup-scribe\\", \\"daily-digest\\"",
+      "entities": [
+        {
+          "kind": "agent",
+          "id": "standup-scribe",
+          "key": "agents[3]",
+          "source": "roster.yaml"
+        },
+        {
+          "kind": "agent",
+          "id": "daily-digest",
+          "key": "agents[4]",
+          "source": "roster.yaml"
+        }
+      ],
+      "action": "merge",
+      "evidence": [
+        "standup-scribe ↔ daily-digest: shared keywords: standup, digest; same output: #engineering"
+      ],
+      "suggestion": "Merge them into one agent, or give each a distinct job and output."
+    },
+    {
+      "ruleId": "RL002",
+      "ruleName": "duplicate-schedule",
+      "severity": "error",
+      "message": "2 routines duplicate each other within 1h: \\"morning-standup\\", \\"overnight-digest\\"",
+      "entities": [
+        {
+          "kind": "routine",
+          "id": "morning-standup",
+          "key": "routines[0]",
+          "source": "roster.yaml"
+        },
+        {
+          "kind": "routine",
+          "id": "overnight-digest",
+          "key": "routines[1]",
+          "source": "roster.yaml"
+        }
+      ],
+      "action": "merge",
+      "evidence": [
+        "morning-standup: 0 9 * * 1-5",
+        "overnight-digest: 30 8 * * *",
+        "morning-standup ↔ overnight-digest: same source: acme/web; duplicate delivery to #engineering"
+      ],
+      "suggestion": "Keep one routine and have it deliver to everyone who needs the result."
+    },
+    {
+      "ruleId": "RL006",
+      "ruleName": "rule-conflict",
+      "severity": "error",
+      "message": "agent \\"daily-digest\\" contradicts fleet policy \\"no-auto-posting\\"",
+      "entities": [
+        {
+          "kind": "policy",
+          "id": "no-auto-posting",
+          "key": "policies[0]",
+          "source": "roster.yaml"
+        },
+        {
+          "kind": "agent",
+          "id": "daily-digest",
+          "key": "agents[4]",
+          "source": "roster.yaml"
+        }
+      ],
+      "action": "fix",
+      "evidence": [
+        "no-auto-posting: \\"Never auto-post to any channel without human approval.\\" ✗ daily-digest: \\"Auto-post the digest to the engineering channel without approval.\\""
+      ],
+      "suggestion": "Decide which rule wins and delete or rewrite the other."
+    },
+    {
+      "ruleId": "RL006",
+      "ruleName": "rule-conflict",
+      "severity": "error",
+      "message": "agent \\"release-captain\\" contradicts fleet policy \\"protect-main\\"",
+      "entities": [
+        {
+          "kind": "policy",
+          "id": "protect-main",
+          "key": "policies[1]",
+          "source": "roster.yaml"
+        },
+        {
+          "kind": "agent",
+          "id": "release-captain",
+          "key": "agents[7]",
+          "source": "roster.yaml"
+        }
+      ],
+      "action": "fix",
+      "evidence": [
+        "protect-main: \\"Never push to main.\\" ✗ release-captain: \\"Push version bumps to main once CI is green.\\""
+      ],
+      "suggestion": "Decide which rule wins and delete or rewrite the other."
+    },
+    {
+      "ruleId": "RL003",
+      "ruleName": "polling-bloat",
+      "severity": "warn",
+      "message": "routine \\"poll-tickets\\" polls every 5m (minimum 2h)",
+      "entities": [
+        {
+          "kind": "routine",
+          "id": "poll-tickets",
+          "key": "routines[2]",
+          "source": "roster.yaml"
+        }
+      ],
+      "action": "fix",
+      "evidence": [
+        "schedule: */5 * * * *",
+        "up to 288 runs a day"
+      ],
+      "suggestion": "Use an event trigger or webhook, or lengthen the interval."
+    },
+    {
+      "ruleId": "RL003",
+      "ruleName": "polling-bloat",
+      "severity": "warn",
+      "message": "routine \\"ping-status\\" polls every 10m (minimum 2h)",
+      "entities": [
+        {
+          "kind": "routine",
+          "id": "ping-status",
+          "key": "routines[3]",
+          "source": "roster.yaml"
+        }
+      ],
+      "action": "fix",
+      "evidence": [
+        "schedule: every 10 minutes",
+        "up to 144 runs a day"
+      ],
+      "suggestion": "Use an event trigger or webhook, or lengthen the interval."
+    },
+    {
+      "ruleId": "RL004",
+      "ruleName": "missing-owner",
+      "severity": "warn",
+      "message": "agent \\"code-critic\\" has no escalation target, approval boundary",
+      "entities": [
+        {
+          "kind": "agent",
+          "id": "code-critic",
+          "key": "agents[1]",
+          "source": "roster.yaml"
+        }
+      ],
+      "action": "fix",
+      "suggestion": "Set \`escalation\`, \`approval\`.",
+      "needsFullRoster": false,
+      "evidence": []
+    },
+    {
+      "ruleId": "RL004",
+      "ruleName": "missing-owner",
+      "severity": "warn",
+      "message": "agent \\"security-reviewer\\" has no owner, escalation target, approval boundary",
+      "entities": [
+        {
+          "kind": "agent",
+          "id": "security-reviewer",
+          "key": "agents[2]",
+          "source": "roster.yaml"
+        }
+      ],
+      "action": "fix",
+      "suggestion": "Set \`owner\`, \`escalation\`, \`approval\`.",
+      "needsFullRoster": false,
+      "evidence": []
+    },
+    {
+      "ruleId": "RL004",
+      "ruleName": "missing-owner",
+      "severity": "warn",
+      "message": "agent \\"daily-digest\\" has no owner, escalation target, approval boundary",
+      "entities": [
+        {
+          "kind": "agent",
+          "id": "daily-digest",
+          "key": "agents[4]",
+          "source": "roster.yaml"
+        }
+      ],
+      "action": "fix",
+      "suggestion": "Set \`owner\`, \`escalation\`, \`approval\`.",
+      "needsFullRoster": false,
+      "evidence": []
+    },
+    {
+      "ruleId": "RL004",
+      "ruleName": "missing-owner",
+      "severity": "warn",
+      "message": "routine \\"overnight-digest\\" has no owner, escalation target, approval boundary",
+      "entities": [
+        {
+          "kind": "routine",
+          "id": "overnight-digest",
+          "key": "routines[1]",
+          "source": "roster.yaml"
+        }
+      ],
+      "action": "fix",
+      "suggestion": "Set \`owner\`, \`escalation\`, \`approval\`.",
+      "needsFullRoster": false,
+      "evidence": []
+    },
+    {
+      "ruleId": "RL005",
+      "ruleName": "dead-or-stale",
+      "severity": "warn",
+      "message": "routine \\"weekly-metrics-export\\" is paused but still referenced by \\"metrics-reporter\\"",
+      "entities": [
+        {
+          "kind": "routine",
+          "id": "weekly-metrics-export",
+          "key": "routines[4]",
+          "source": "roster.yaml"
+        },
+        {
+          "kind": "agent",
+          "id": "metrics-reporter",
+          "key": "agents[8]",
+          "source": "roster.yaml"
+        }
+      ],
+      "action": "cut",
+      "suggestion": "Remove the routine and the references to it, or re-enable it.",
+      "evidence": []
+    },
+    {
+      "ruleId": "RL005",
+      "ruleName": "dead-or-stale",
+      "severity": "warn",
+      "message": "agent \\"social-listener\\" is active but its description says otherwise",
+      "entities": [
+        {
+          "kind": "agent",
+          "id": "social-listener",
+          "key": "agents[9]",
+          "source": "roster.yaml"
+        }
+      ],
+      "action": "fix",
+      "evidence": [
+        "\\"Paused until the new brand guidelines land.\\""
+      ],
+      "suggestion": "Make the status and the description agree."
+    },
+    {
+      "ruleId": "RL005",
+      "ruleName": "dead-or-stale",
+      "severity": "warn",
+      "message": "agent \\"onboarding-buddy\\" has no triggers, tasks or routines",
+      "entities": [
+        {
+          "kind": "agent",
+          "id": "onboarding-buddy",
+          "key": "agents[10]",
+          "source": "roster.yaml"
+        }
+      ],
+      "action": "cut",
+      "suggestion": "Remove it, or give it a trigger or task.",
+      "needsFullRoster": true,
+      "evidence": []
+    }
+  ],
+  "diagnostics": []
+}
+"
+`;
+
+exports[`bloated-fleet > matches the md snapshot 1`] = `
+"# rosterlint report
+
+**Target:** examples/bloated-fleet  
+**Roster:** 12 agents, 5 routines  
+**Result:** 5 errors, 9 warnings
+
+| Keep | Merge | Cut |
+| ---: | ---: | ---: |
+| 11 | 4 | 2 |
+
+## Keep
+
+| Name | Kind | Action | Rules |
+| --- | --- | --- | --- |
+| pr-reviewer | agent | absorbs code-critic, security-reviewer | RL001 |
+| standup-scribe | agent | absorbs daily-digest | RL001 |
+| ticket-poller | agent | – | – |
+| uptime-watcher | agent | – | – |
+| release-captain | agent | – | RL006 |
+| metrics-reporter | agent | – | RL005 |
+| social-listener | agent | – | RL005 |
+| invoice-matcher | agent | – | – |
+| morning-standup | routine | absorbs overnight-digest | RL002 |
+| poll-tickets | routine | – | RL003 |
+| ping-status | routine | – | RL003 |
+
+## Merge
+
+| Name | Kind | Action | Rules |
+| --- | --- | --- | --- |
+| code-critic | agent | into pr-reviewer | RL001, RL004 |
+| security-reviewer | agent | into pr-reviewer | RL001, RL004 |
+| daily-digest | agent | into standup-scribe | RL001, RL006, RL004 |
+| overnight-digest | routine | into morning-standup | RL002, RL004 |
+
+## Cut
+
+| Name | Kind | Action | Rules |
+| --- | --- | --- | --- |
+| onboarding-buddy | agent | – | RL005 |
+| weekly-metrics-export | routine | – | RL005 |
+
+## Findings
+
+- **error** \`RL001-role-overlap\`: 3 agents overlap: "pr-reviewer", "code-critic", "security-reviewer"
+  - pr-reviewer ↔ code-critic: 75% role similarity; same output: acme/web pull requests
+  - pr-reviewer ↔ security-reviewer: 88% role similarity
+  - code-critic ↔ security-reviewer: 67% role similarity
+  - **Fix:** Merge them into one agent, or give each a distinct job and output.
+- **error** \`RL001-role-overlap\`: 2 agents overlap: "standup-scribe", "daily-digest"
+  - standup-scribe ↔ daily-digest: shared keywords: standup, digest; same output: #engineering
+  - **Fix:** Merge them into one agent, or give each a distinct job and output.
+- **error** \`RL002-duplicate-schedule\`: 2 routines duplicate each other within 1h: "morning-standup", "overnight-digest"
+  - morning-standup: 0 9 \\* \\* 1-5
+  - overnight-digest: 30 8 \\* \\* \\*
+  - morning-standup ↔ overnight-digest: same source: acme/web; duplicate delivery to #engineering
+  - **Fix:** Keep one routine and have it deliver to everyone who needs the result.
+- **error** \`RL006-rule-conflict\`: agent "daily-digest" contradicts fleet policy "no-auto-posting"
+  - no-auto-posting: "Never auto-post to any channel without human approval." ✗ daily-digest: "Auto-post the digest to the engineering channel without approval."
+  - **Fix:** Decide which rule wins and delete or rewrite the other.
+- **error** \`RL006-rule-conflict\`: agent "release-captain" contradicts fleet policy "protect-main"
+  - protect-main: "Never push to main." ✗ release-captain: "Push version bumps to main once CI is green."
+  - **Fix:** Decide which rule wins and delete or rewrite the other.
+- **warn** \`RL003-polling-bloat\`: routine "poll-tickets" polls every 5m (minimum 2h)
+  - schedule: \\*/5 \\* \\* \\* \\*
+  - up to 288 runs a day
+  - **Fix:** Use an event trigger or webhook, or lengthen the interval.
+- **warn** \`RL003-polling-bloat\`: routine "ping-status" polls every 10m (minimum 2h)
+  - schedule: every 10 minutes
+  - up to 144 runs a day
+  - **Fix:** Use an event trigger or webhook, or lengthen the interval.
+- **warn** \`RL004-missing-owner\`: agent "code-critic" has no escalation target, approval boundary
+  - **Fix:** Set \\\`escalation\\\`, \\\`approval\\\`.
+- **warn** \`RL004-missing-owner\`: agent "security-reviewer" has no owner, escalation target, approval boundary
+  - **Fix:** Set \\\`owner\\\`, \\\`escalation\\\`, \\\`approval\\\`.
+- **warn** \`RL004-missing-owner\`: agent "daily-digest" has no owner, escalation target, approval boundary
+  - **Fix:** Set \\\`owner\\\`, \\\`escalation\\\`, \\\`approval\\\`.
+- **warn** \`RL004-missing-owner\`: routine "overnight-digest" has no owner, escalation target, approval boundary
+  - **Fix:** Set \\\`owner\\\`, \\\`escalation\\\`, \\\`approval\\\`.
+- **warn** \`RL005-dead-or-stale\`: routine "weekly-metrics-export" is paused but still referenced by "metrics-reporter"
+  - **Fix:** Remove the routine and the references to it, or re-enable it.
+- **warn** \`RL005-dead-or-stale\`: agent "social-listener" is active but its description says otherwise
+  - "Paused until the new brand guidelines land."
+  - **Fix:** Make the status and the description agree.
+- **warn** \`RL005-dead-or-stale\`: agent "onboarding-buddy" has no triggers, tasks or routines
+  - **Fix:** Remove it, or give it a trigger or task.
+"
+`;
+
+exports[`bloated-fleet > matches the terminal snapshot 1`] = `
+"rosterlint examples/bloated-fleet
+12 agents, 5 routines via generic-yaml
+
+KEEP (11)
+  pr-reviewer            agent    absorbs code-critic, security-reviewer  RL001
+  standup-scribe         agent    absorbs daily-digest  RL001
+  ticket-poller          agent
+  uptime-watcher         agent
+  release-captain        agent    RL006
+  metrics-reporter       agent    RL005
+  social-listener        agent    RL005
+  invoice-matcher        agent
+  morning-standup        routine  absorbs overnight-digest  RL002
+  poll-tickets           routine  RL003
+  ping-status            routine  RL003
+
+MERGE (4)
+  code-critic            agent    into pr-reviewer  RL001 RL004
+  security-reviewer      agent    into pr-reviewer  RL001 RL004
+  daily-digest           agent    into standup-scribe  RL001 RL006 RL004
+  overnight-digest       routine  into morning-standup  RL002 RL004
+
+CUT (2)
+  onboarding-buddy       agent    RL005
+  weekly-metrics-export  routine  RL005
+
+FINDINGS
+  error RL001-role-overlap  3 agents overlap: "pr-reviewer", "code-critic", "security-reviewer"
+          pr-reviewer ↔ code-critic: 75% role similarity; same output: acme/web pull requests
+          pr-reviewer ↔ security-reviewer: 88% role similarity
+          code-critic ↔ security-reviewer: 67% role similarity
+        → Merge them into one agent, or give each a distinct job and output.
+  error RL001-role-overlap  2 agents overlap: "standup-scribe", "daily-digest"
+          standup-scribe ↔ daily-digest: shared keywords: standup, digest; same output: #engineering
+        → Merge them into one agent, or give each a distinct job and output.
+  error RL002-duplicate-schedule  2 routines duplicate each other within 1h: "morning-standup", "overnight-digest"
+          morning-standup: 0 9 * * 1-5
+          overnight-digest: 30 8 * * *
+          morning-standup ↔ overnight-digest: same source: acme/web; duplicate delivery to #engineering
+        → Keep one routine and have it deliver to everyone who needs the result.
+  error RL006-rule-conflict  agent "daily-digest" contradicts fleet policy "no-auto-posting"
+          no-auto-posting: "Never auto-post to any channel without human approval." ✗ daily-digest: "Auto-post the digest to the engineering channel without approval."
+        → Decide which rule wins and delete or rewrite the other.
+  error RL006-rule-conflict  agent "release-captain" contradicts fleet policy "protect-main"
+          protect-main: "Never push to main." ✗ release-captain: "Push version bumps to main once CI is green."
+        → Decide which rule wins and delete or rewrite the other.
+  warn  RL003-polling-bloat  routine "poll-tickets" polls every 5m (minimum 2h)
+          schedule: */5 * * * *
+          up to 288 runs a day
+        → Use an event trigger or webhook, or lengthen the interval.
+  warn  RL003-polling-bloat  routine "ping-status" polls every 10m (minimum 2h)
+          schedule: every 10 minutes
+          up to 144 runs a day
+        → Use an event trigger or webhook, or lengthen the interval.
+  warn  RL004-missing-owner  agent "code-critic" has no escalation target, approval boundary
+        → Set \`escalation\`, \`approval\`.
+  warn  RL004-missing-owner  agent "security-reviewer" has no owner, escalation target, approval boundary
+        → Set \`owner\`, \`escalation\`, \`approval\`.
+  warn  RL004-missing-owner  agent "daily-digest" has no owner, escalation target, approval boundary
+        → Set \`owner\`, \`escalation\`, \`approval\`.
+  warn  RL004-missing-owner  routine "overnight-digest" has no owner, escalation target, approval boundary
+        → Set \`owner\`, \`escalation\`, \`approval\`.
+  warn  RL005-dead-or-stale  routine "weekly-metrics-export" is paused but still referenced by "metrics-reporter"
+        → Remove the routine and the references to it, or re-enable it.
+  warn  RL005-dead-or-stale  agent "social-listener" is active but its description says otherwise
+          "Paused until the new brand guidelines land."
+        → Make the status and the description agree.
+  warn  RL005-dead-or-stale  agent "onboarding-buddy" has no triggers, tasks or routines
+        → Remove it, or give it a trigger or task.
+
+5 errors, 9 warnings  keep 11 · merge 4 · cut 2
+"
+`;
