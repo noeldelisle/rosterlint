@@ -1,6 +1,7 @@
 import matter from "gray-matter";
 import { loadAll, YAMLException } from "js-yaml";
 import { RosterlintError } from "../errors.js";
+import { escapeRegExp } from "./text.js";
 
 /**
  * Parses YAML (and therefore JSON). Error text is rebuilt from the reason and position because the
@@ -29,6 +30,23 @@ export function parseJson(text: string, source: string): unknown {
 
 export function parseData(text: string, source: string): unknown {
   return source.endsWith(".json") ? parseJson(text, source) : parseYaml(text, source);
+}
+
+/** 1-based line that holds character `index` of `text`. */
+export const lineAt = (text: string, index: number) => text.slice(0, index).split("\n").length;
+
+/**
+ * Line of the `nth` entry with this id under a top-level key of a YAML or JSON file, or anywhere in
+ * it if `section` is undefined. Reports use it to point at the entry, so a miss is harmless.
+ */
+export function findIdLine(text: string, section: string | undefined, id: string, nth = 0): number | undefined {
+  const start = section ? new RegExp(`^[\\s{]*["']?${section}["']?\\s*:`, "m").exec(text)?.index : 0;
+  if (start === undefined) return undefined;
+  const entry = new RegExp(`(?<=[\\s{,-]|^)["']?id["']?\\s*:\\s*(["']?)${escapeRegExp(id)}\\1(?=\\s*(?:[,}#\\r\\n]|$))`, "g");
+  entry.lastIndex = start;
+  let match = entry.exec(text);
+  for (let i = 0; i < nth && match; i++) match = entry.exec(text);
+  return match ? lineAt(text, match.index) : undefined;
 }
 
 export function asRecord(value: unknown): Record<string, unknown> {

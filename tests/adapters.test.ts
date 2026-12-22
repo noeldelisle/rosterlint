@@ -82,7 +82,7 @@ describe("agents-md", () => {
 describe("loadRoster", () => {
   it("merges every detected adapter, or uses the one asked for", async () => {
     const root = tempProject({ "roster.yaml": "agents: [{ id: a }]", "AGENTS.md": "Never push to main.\n" });
-    expect((await loadRoster(root)).adapters).toEqual(["generic-yaml", "agents-md"]);
+    expect((await loadRoster(root)).adapters).toEqual(["generic-yaml", "agents-md", "instruction-files"]);
     expect((await loadRoster(root, { adapter: "agents-md" })).agents).toEqual([]);
     await expect(loadRoster(root, { adapter: "nope" })).rejects.toThrow(/unknown adapter/);
   });

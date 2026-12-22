@@ -17,10 +17,11 @@ export function parseEntry<S extends z.ZodObject>(
   where: string,
   source: string,
   diagnostics: string[],
+  line?: number,
 ): z.output<S> {
   const raw = asRecord(value);
   const { enabled, ...rest } = raw;
-  const entry = { ...(enabled === false ? { status: "disabled" } : {}), ...rest, source };
+  const entry = { ...(enabled === false ? { status: "disabled" } : {}), ...rest, source, line };
   const parsed = schema.safeParse(entry);
   if (!parsed.success) throw new RosterlintError(`${source}: ${where}: ${formatZodError(parsed.error)}`);
   const unknown = Object.keys(rest).filter((key) => !(key in schema.shape));

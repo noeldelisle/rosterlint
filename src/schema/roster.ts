@@ -53,6 +53,8 @@ export const AgentSchema = z.object({
   ...governance,
   /** File the agent was loaded from, relative to the roster root. */
   source: optionalText,
+  /** 1-based line in `source` where the definition starts. */
+  line: z.number().int().positive().optional(),
 });
 
 export const RoutineSchema = z.object({
@@ -71,12 +73,27 @@ export const RoutineSchema = z.object({
   status: StatusSchema.default("active"),
   ...governance,
   source: optionalText,
+  /** 1-based line in `source` where the definition starts. */
+  line: z.number().int().positive().optional(),
 });
 
 export const PolicySchema = z.object({
   id: z.string().trim().min(1),
   text: z.string().trim().min(1),
   source: optionalText,
+  /** 1-based line in `source` where the definition starts. */
+  line: z.number().int().positive().optional(),
+});
+
+/** A file that coding agents load by name, such as `AGENTS.md` or `CLAUDE.md`. */
+export const InstructionFileSchema = z.object({
+  /** Path relative to the roster root, with forward slashes. */
+  path: z.string().min(1),
+  /** Size on disk, which is what tools measure their limits in. */
+  bytes: z.number().int().nonnegative(),
+  text: z.string(),
+  /** Where the content lives if `path` is a symlink. */
+  target: z.string().optional(),
 });
 
 export const IntegrationSchema = z.object({
@@ -94,6 +111,8 @@ export const RosterSchema = z.object({
   routines: z.array(RoutineSchema).default([]),
   /** Connected tool servers, by name only. */
   integrations: z.array(IntegrationSchema).default([]),
+  /** Instruction files from the whole project tree. */
+  instructionFiles: z.array(InstructionFileSchema).default([]),
   /** Non-fatal loading notes: skipped files, unknown keys, lenient parses. */
   diagnostics: z.array(z.string()).default([]),
 });
@@ -103,6 +122,7 @@ export type AgentSpec = z.input<typeof AgentSchema>;
 export type Routine = z.output<typeof RoutineSchema>;
 export type RoutineSpec = z.input<typeof RoutineSchema>;
 export type Policy = z.output<typeof PolicySchema>;
+export type InstructionFile = z.output<typeof InstructionFileSchema>;
 export type NormalizedRoster = z.output<typeof RosterSchema>;
 export type RosterInput = z.input<typeof RosterSchema>;
 

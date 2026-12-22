@@ -3,6 +3,7 @@ import { RosterlintError } from "./errors.js";
 import { rules as coreRules } from "./rules/index.js";
 import { agentsOf, routinesOf, type EntityRef, type Finding, type Rule } from "./rules/types.js";
 import { formatZodError, RosterSchema, type Agent, type RosterInput, type Routine } from "./schema/roster.js";
+import { estimateTokens, type TokenEstimate } from "./tokens.js";
 import { sanitizeDeep } from "./util/redact.js";
 import { parseSchedule } from "./util/schedule.js";
 import { VERSION } from "./version.js";
@@ -30,12 +31,15 @@ export interface Report {
   summary: {
     agents: number;
     routines: number;
+    instructionFiles: number;
     errors: number;
     warnings: number;
     keep: number;
     merge: number;
     cut: number;
   };
+  /** What the roster costs in prompt tokens now, and if every finding were applied. */
+  tokens: TokenEstimate;
   verdicts: Verdict[];
   findings: Finding[];
   diagnostics: string[];
@@ -96,8 +100,8 @@ export function lintRoster(input: RosterInput, options: LintOptions = {}): Repor
   for (const rule of [...coreRules, ...(options.extraRules ?? [])]) {
     const severity = levels.get(rule.id) ?? rule.severity;
     if (severity === "off") continue;
-    for (const f of rule.check({ roster, options: ruleOptions })) {
-      findings.push({ ruleId: rule.id, ruleName: rule.name, severity, ...f, evidence: f.evidence ?? [] });
+    for (const { severity: own, ...f } of rule.check({ roster, options: ruleOptions })) {
+      findings.push({ ruleId: rule.id, ruleName: rule.name, severity: own ?? severity, ...f, evidence: f.evidence ?? [] });
     }
   }
   // Stable sort: errors first, rule order preserved within each severity.
@@ -118,12 +122,14 @@ export function lintRoster(input: RosterInput, options: LintOptions = {}): Repor
     summary: {
       agents: roster.agents.length,
       routines: roster.routines.length,
+      instructionFiles: roster.instructionFiles.length,
       errors: findings.filter((f) => f.severity === "error").length,
       warnings: findings.filter((f) => f.severity === "warn").length,
       keep: count("keep"),
       merge: count("merge"),
       cut: count("cut"),
     },
+    tokens: estimateTokens(roster, verdicts, findings, ruleOptions),
     verdicts,
     findings,
     diagnostics: [...roster.diagnostics, ...unreadable],

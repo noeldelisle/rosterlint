@@ -4,6 +4,7 @@ export type { DispatchContext, HookResult, OutputContext, RuntimeHooks } from ".
 
 export { exitCodeFor, lintRoster } from "./engine.js";
 export type { Decision, LintOptions, Report, Verdict } from "./engine.js";
+export type { BeforeAfter, TokenEstimate } from "./tokens.js";
 export { loadConfig } from "./config.js";
 export type { RosterlintConfig } from "./config.js";
 export { RosterlintError } from "./errors.js";
@@ -18,13 +19,14 @@ export type { SafeFs, SafeFsOptions } from "./util/safe-fs.js";
 
 export { rules } from "./rules/index.js";
 export type { Action, EntityRef, Finding, Rule, RuleContext, RuleFinding, RuleOptions, Severity } from "./rules/types.js";
-export { FORMATS, render, renderJson, renderMarkdown, renderTerminal } from "./reporters/index.js";
-export type { Format } from "./reporters/index.js";
+export { FORMATS, render, renderJson, renderMarkdown, renderSarif, renderTerminal } from "./reporters/index.js";
+export type { Format, RenderOptions } from "./reporters/index.js";
 
-export { AgentSchema, PolicySchema, RosterSchema, RoutineSchema } from "./schema/roster.js";
+export { AgentSchema, InstructionFileSchema, PolicySchema, RosterSchema, RoutineSchema } from "./schema/roster.js";
 export type {
   Agent,
   AgentSpec,
+  InstructionFile,
   NormalizedRoster,
   Policy,
   RosterInput,

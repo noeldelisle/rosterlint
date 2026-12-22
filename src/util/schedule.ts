@@ -147,6 +147,14 @@ export function pollingInterval(schedule: Schedule): number | undefined {
   return gaps[Math.floor(gaps.length / 2)];
 }
 
+/** Average runs in a 30-day month, or 0 if the schedule is not understood. */
+export function runsPerMonth(schedule: Schedule): number {
+  if (schedule.kind === "unknown") return 0;
+  if (schedule.kind === "interval") return (30 * DAY) / schedule.every;
+  const { fires, dom, months } = schedule;
+  return (fires.length / 7) * 30 * (dom ? dom.size / 30 : 1) * (months ? months.size / 12 : 1);
+}
+
 const setsMeet = (a: Set<number> | null, b: Set<number> | null) => !a || !b || [...a].some((x) => b.has(x));
 
 /** Whether two schedules can fire within `window` minutes of each other. */

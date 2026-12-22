@@ -1,5 +1,5 @@
 import type { Report } from "../engine.js";
-import { DECISIONS, plural, verdictNote } from "./shared.js";
+import { DECISIONS, plural, rosterSize, SAVINGS_NOTE, savingsRows, verdictNote } from "./shared.js";
 
 /** Roster text ends up in PR comments, so neutralize markup, HTML and @mentions. */
 function esc(text: string): string {
@@ -17,7 +17,7 @@ export function renderMarkdown(report: Report): string {
     "# rosterlint report",
     "",
     ...(report.target ? [`**Target:** ${esc(report.target)}  `] : []),
-    `**Roster:** ${plural(s.agents, "agent")}, ${plural(s.routines, "routine")}  `,
+    `**Roster:** ${rosterSize(report)}  `,
     `**Result:** ${plural(s.errors, "error")}, ${plural(s.warnings, "warning")}`,
     "",
     "| Keep | Merge | Cut |",
@@ -25,6 +25,12 @@ export function renderMarkdown(report: Report): string {
     `| ${s.keep} | ${s.merge} | ${s.cut} |`,
     "",
   ];
+  const savings = savingsRows(report);
+  if (savings.length) {
+    out.push("| Tokens if you apply this report | Now | After | Change |", "| --- | ---: | ---: | ---: |");
+    for (const r of savings) out.push(`| ${r.label} | ${r.before} | ${r.after} | ${r.change} |`);
+    out.push("", SAVINGS_NOTE, "");
+  }
   for (const decision of DECISIONS) {
     const group = report.verdicts.filter((v) => v.verdict === decision);
     if (!group.length) continue;

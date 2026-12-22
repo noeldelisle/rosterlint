@@ -1,6 +1,6 @@
 import pc from "picocolors";
 import type { Decision, Report } from "../engine.js";
-import { DECISIONS, plural, verdictNote } from "./shared.js";
+import { DECISIONS, plural, rosterSize, SAVINGS_NOTE, savingsRows, verdictNote } from "./shared.js";
 
 export function renderTerminal(report: Report, options: { color?: boolean } = {}): string {
   const c = pc.createColors(options.color ?? pc.isColorSupported);
@@ -10,7 +10,7 @@ export function renderTerminal(report: Report, options: { color?: boolean } = {}
 
   out.push(
     `${c.bold("rosterlint")} ${report.target ?? ""}`.trimEnd(),
-    c.dim(`${plural(s.agents, "agent")}, ${plural(s.routines, "routine")}${report.adapters.length ? ` via ${report.adapters.join(", ")}` : ""}`),
+    c.dim(`${rosterSize(report)}${report.adapters.length ? ` via ${report.adapters.join(", ")}` : ""}`),
     "",
   );
 
@@ -24,6 +24,18 @@ export function renderTerminal(report: Report, options: { color?: boolean } = {}
       out.push(`  ${line.filter(Boolean).join("  ")}`.trimEnd());
     }
     out.push("");
+  }
+
+  const savings = savingsRows(report);
+  if (savings.length) {
+    const column = (key: "label" | "before" | "after") => Math.max(...savings.map((r) => r[key].length));
+    const [label, before, after] = [column("label"), column("before"), column("after")];
+    out.push(c.bold("TOKENS IF YOU APPLY THIS REPORT"));
+    for (const r of savings) {
+      const change = r.change.startsWith("-") ? c.green(r.change) : c.yellow(r.change);
+      out.push(`  ${r.label.padEnd(label)}  ${r.before.padStart(before)} → ${r.after.padStart(after)}  ${change}`);
+    }
+    out.push(c.dim(`  ${SAVINGS_NOTE}`), "");
   }
 
   if (report.findings.length) out.push(c.bold("FINDINGS"));

@@ -1,0 +1,69 @@
+name: rosterlint
+description: Lint your agent fleet. Finds duplicate jobs, ownerless bots, runaway polling, and AGENTS.md and CLAUDE.md files that conflict.
+author: Noel DeLisle
+branding:
+  icon: users
+  color: blue
+
+inputs:
+  path:
+    description: Project directory or roster file to lint, relative to the workspace.
+    default: "."
+  format:
+    description: "Report format for the job log: terminal, md, json or sarif."
+    default: terminal
+  fail-on:
+    description: "When to fail the job: error, warning or never."
+    default: error
+  sarif-file:
+    description: Where to write a SARIF report. Defaults to rosterlint.sarif if one is needed, and to no file otherwise.
+    default: ""
+  upload-sarif:
+    description: Set to true to upload the SARIF report to GitHub code scanning. Needs the security-events write permission.
+    default: "false"
+
+outputs:
+  sarif-file:
+    description: Path of the SARIF report, or empty if none was written.
+    value: ${{ steps.lint.outputs.sarif-file }}
+  findings:
+    description: Number of findings.
+    value: ${{ steps.lint.outputs.findings }}
+  errors:
+    description: Number of error-level findings.
+    value: ${{ steps.lint.outputs.errors }}
+  warnings:
+    description: Number of warning-level findings.
+    value: ${{ steps.lint.outputs.warnings }}
+  exit-code:
+    description: "Exit code of rosterlint: 0 pass, 1 errors, 2 warnings only while warnings count as failures."
+    value: ${{ steps.lint.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Run rosterlint
+      id: lint
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_UPLOAD_SARIF: ${{ inputs.upload-sarif }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/action.sh"
+
+    - name: Upload to code scanning
+      if: inputs.upload-sarif == 'true'
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: ${{ steps.lint.outputs.sarif-file }}
+        category: rosterlint
+
+    # Last, so that the report is uploaded even if the job is about to fail.
+    - name: Apply fail-on
+      if: inputs.fail-on != 'never' && steps.lint.outputs.exit-code != '0'
+      shell: bash
+      env:
+        CODE: ${{ steps.lint.outputs.exit-code }}
+      run: exit "$CODE"

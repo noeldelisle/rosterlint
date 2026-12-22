@@ -75,6 +75,19 @@ export function parseDirective(sentence: string): Directive | undefined {
   return { stance, topics, objects, words, text: sentence };
 }
 
+const LEAD = /^(?:(?:agents?|bots?|you|we|please)\s+)*(?:(?:must|should|may|can)\s+)?((?:(?:never|not|always|automatically|do not|don't|mustn't|cannot|can't|shouldn't)\s+)*)/i;
+
+/**
+ * Whether the text is an instruction about its topic ("Never push to main") and does not merely
+ * mention it ("Ask before a release, which pushes to main"). Needed where most text is prose.
+ */
+export function isInstruction({ text, topics }: Directive): boolean {
+  const [lead, adverb] = LEAD.exec(text) ?? ["", ""];
+  if (!topics.length) return adverb !== "";
+  const rest = text.slice(lead.length);
+  return TOPICS.some(([name, re]) => topics.includes(name) && new RegExp(`^(?:${re.source})`, "i").test(rest));
+}
+
 /** One directive per clause, so "Post daily; never delete" yields two. */
 export function parseDirectives(text: string): Directive[] {
   return sentences(text)
@@ -114,7 +127,7 @@ export const ruleConflict: Rule = {
     const policyDirectives = roster.policies.flatMap((p, i) =>
       parseDirectives(p.text).map((directive) => ({
         directive,
-        ref: { kind: "policy", id: p.id, key: `policies[${i}]`, source: p.source } as EntityRef,
+        ref: { kind: "policy", id: p.id, key: `policies[${i}]`, source: p.source, line: p.line } as EntityRef,
       })),
     );
     const agentDirectives = agentsOf(roster)

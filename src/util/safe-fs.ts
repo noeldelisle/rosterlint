@@ -24,6 +24,8 @@ export interface SafeFsOptions {
   allow: readonly string[];
   /** Extra ignore patterns on top of .rosterlintignore. */
   ignore?: readonly string[];
+  /** Directories that `**` does not descend into, by name (`node_modules`) or path (`.claude/worktrees`). */
+  skipDirs?: readonly string[];
 }
 
 export interface SafeFs {
@@ -32,6 +34,8 @@ export interface SafeFs {
   exists(relPath: string): Promise<boolean>;
   /** Contents, or `undefined` if the file is missing, ignored, denied or not allowlisted. */
   read(relPath: string): Promise<string | undefined>;
+  /** Size in bytes and symlink-free path relative to the root. `undefined` whenever `read` is. */
+  stat(relPath: string): Promise<{ bytes: number; realPath: string } | undefined>;
   /** Files that matched the allowlist but were refused. */
   readonly skipped: string[];
 }
@@ -85,7 +89,8 @@ export async function createSafeFs(rootDir: string, options: SafeFsOptions): Pro
     for (const entry of entries) {
       const rel = dir ? `${dir}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
-        if (recursive) found.push(...(await walk(rel, true)));
+        const skip = options.skipDirs?.some((d) => `/${rel}`.endsWith(`/${d}`));
+        if (recursive && !skip) found.push(...(await walk(rel, true)));
       } else found.push(rel);
     }
     return found;
@@ -95,12 +100,19 @@ export async function createSafeFs(rootDir: string, options: SafeFsOptions): Pro
     skipped,
     async files() {
       const candidates = new Set<string>();
+      const walked = new Set<string>();
       for (const glob of options.allow) {
-        // Walk only the fixed directory prefix of each glob, never the whole project.
+        // Walk only the fixed directory prefix of each glob, and each prefix once.
         const fixed = glob.split("/").slice(0, -1).filter((part) => !part.includes("*"));
-        if (glob.includes("*")) {
-          for (const f of await walk(fixed.join("/"), glob.includes("**"))) candidates.add(f);
-        } else candidates.add(glob);
+        if (!glob.includes("*")) {
+          candidates.add(glob);
+          continue;
+        }
+        const recursive = glob.includes("**");
+        const key = `${recursive}:${fixed.join("/")}`;
+        if (walked.has(key)) continue;
+        walked.add(key);
+        for (const f of await walk(fixed.join("/"), recursive)) candidates.add(f);
       }
       const out: string[] = [];
       for (const file of [...candidates].sort()) if (await resolve(file)) out.push(file);
@@ -112,6 +124,11 @@ export async function createSafeFs(rootDir: string, options: SafeFsOptions): Pro
     async read(relPath) {
       const real = await resolve(relPath);
       return real === undefined ? undefined : (await fs.readFile(real, "utf8")).replace(/^\uFEFF/, "");
+    },
+    async stat(relPath) {
+      const real = await resolve(relPath);
+      if (real === undefined) return undefined;
+      return { bytes: (await fs.stat(real)).size, realPath: relative(realRoot, real).split(sep).join("/") };
     },
   };
 }
