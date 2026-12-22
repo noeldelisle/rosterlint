@@ -1,0 +1,7 @@
+agents:
+  - id: invoice-matcher
+    description: Matches invoices to purchase orders.
+    triggers: ["event: invoice.received"]
+    owner: "@finance"
+    escalation: "#finance"
+    approval: A person releases payment.

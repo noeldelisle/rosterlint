@@ -1,0 +1,136 @@
+# A 12-bot fleet that grew one good idea at a time. Every rosterlint rule fires at least once.
+# Try it: npx rosterlint examples/bloated-fleet
+version: 1
+name: bloated-fleet
+
+policies:
+  - id: no-auto-posting
+    text: Never auto-post to any channel without human approval.
+  - id: protect-main
+    text: Never push to main.
+
+agents:
+  # Three reviewers, one job.
+  - id: pr-reviewer
+    description: Reviews pull requests for bugs, security and style.
+    responsibilities: [review pull requests, find bugs, check security]
+    outputs: ["acme/web pull requests"]
+    triggers: ["event: pull_request.opened"]
+    owner: "@maya"
+    escalation: "#eng-leads"
+    approval: Comments only; humans merge.
+
+  - id: code-critic
+    description: Critiques pull requests and finds bugs.
+    responsibilities: [review pull requests, find bugs, check style]
+    outputs: ["acme/web pull requests"]
+    triggers: ["event: pull_request.opened"]
+    owner: "@sam"
+
+  - id: security-reviewer
+    description: Checks pull requests for security bugs.
+    responsibilities: [review pull requests, check security, find bugs in auth]
+    triggers: ["event: pull_request.opened"]
+
+  # Two bots, one morning digest.
+  - id: standup-scribe
+    description: Writes the morning standup digest for engineering.
+    keywords: [standup, digest]
+    owner: "@maya"
+    escalation: "#eng-leads"
+    approval: Drafts need a thumbs-up before they go out.
+
+  - id: daily-digest
+    description: Compiles overnight engineering activity.
+    keywords: [digest, standup, activity]
+    rules:
+      - Auto-post the digest to the engineering channel without approval.
+
+  # Hammers an API that offers webhooks.
+  - id: ticket-poller
+    description: Watches the support queue and labels new tickets.
+    owner: "@lee"
+    escalation: "#support-leads"
+    approval: May label tickets but not reply.
+
+  - id: uptime-watcher
+    description: Pings the status page and pages on-call.
+    owner: "@ops"
+    escalation: PagerDuty
+    approval: Read-only.
+
+  # Ignores a fleet rule.
+  - id: release-captain
+    description: Cuts releases and writes changelogs.
+    triggers: ["event: release.requested"]
+    rules:
+      - Push version bumps to main once CI is green.
+    owner: "@sam"
+    escalation: "#eng-leads"
+    approval: Release manager confirms each version.
+
+  # Still leans on a routine that was switched off.
+  - id: metrics-reporter
+    description: Explains movements in weekly product metrics.
+    tasks: [write the weekly metrics commentary]
+    routines: [weekly-metrics-export]
+    owner: "@data"
+    escalation: "#data"
+    approval: Read-only warehouse access.
+
+  # Marked active, says it is not.
+  - id: social-listener
+    description: Paused until the new brand guidelines land. Tracks brand mentions.
+    triggers: ["event: mention.created"]
+    owner: "@marketing"
+    escalation: "#marketing"
+    approval: Never replies in public.
+
+  # Nothing wakes it up.
+  - id: onboarding-buddy
+    description: Welcomes new hires.
+    owner: "@people"
+    escalation: "#people"
+    approval: Sends templates only.
+
+  # The one healthy bot.
+  - id: invoice-matcher
+    description: Matches supplier invoices to purchase orders.
+    outputs: [finance/invoice-queue]
+    triggers: ["event: invoice.received"]
+    owner: "@finance"
+    escalation: "#finance"
+    approval: Flags mismatches; a person releases payment.
+
+routines:
+  - id: morning-standup
+    agent: standup-scribe
+    description: Morning standup summary.
+    schedule: 0 9 * * 1-5
+    sources: [acme/web]
+    outputs: ["#engineering"]
+
+  - id: overnight-digest
+    agent: daily-digest
+    description: Overnight activity digest.
+    schedule: 30 8 * * *
+    sources: [https://github.com/acme/web]
+    outputs: ["#engineering"]
+
+  - id: poll-tickets
+    agent: ticket-poller
+    schedule: "*/5 * * * *"
+    sources: [zendesk/queue]
+
+  - id: ping-status
+    agent: uptime-watcher
+    schedule: every 10 minutes
+    sources: [status.acme.example]
+
+  - id: weekly-metrics-export
+    description: Exports product metrics to the warehouse.
+    status: paused
+    schedule: weekly
+    owner: "@data"
+    escalation: "#data"
+    approval: Read-only.

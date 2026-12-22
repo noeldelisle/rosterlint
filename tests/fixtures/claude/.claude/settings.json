@@ -1,0 +1,1 @@
+{ "env": { "PRIVATE_THING": "settings-env-value" }, "permissions": { "defaultMode": "default", "deny": ["Bash(rm:*)"] }, "disabledMcpjsonServers": ["old"] }
