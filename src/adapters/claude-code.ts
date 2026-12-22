@@ -82,6 +82,7 @@ export const claudeCode: Adapter = {
         escalation: str(data.escalation) ?? governance.escalation,
         approval: str(data.approval) ?? governance.approval ?? (bypasses ? undefined : boundary),
         source,
+        line: 1,
       });
     }
 

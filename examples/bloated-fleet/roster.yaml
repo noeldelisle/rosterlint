@@ -1,40 +1,22 @@
-# A 12-bot fleet that grew one good idea at a time. Every rosterlint rule fires at least once.
-# Try it: npx rosterlint examples/bloated-fleet
+# Part of a 12-bot fleet that grew one good idea at a time. Every rosterlint rule fires at least once.
+# The code reviewers live in .claude/agents/ and the release bot in AGENTS.md.
+# Everything here is invented. Try it: npx rosterlint examples/bloated-fleet
 version: 1
 name: bloated-fleet
 
 policies:
   - id: no-auto-posting
     text: Never auto-post to any channel without human approval.
-  - id: protect-main
-    text: Never push to main.
 
 agents:
-  # Three reviewers, one job.
-  - id: pr-reviewer
-    description: Reviews pull requests for bugs, security and style.
-    responsibilities: [review pull requests, find bugs, check security]
-    outputs: ["acme/web pull requests"]
-    triggers: ["event: pull_request.opened"]
-    owner: "@maya"
-    escalation: "#eng-leads"
-    approval: Comments only; humans merge.
-
-  - id: code-critic
-    description: Critiques pull requests and finds bugs.
-    responsibilities: [review pull requests, find bugs, check style]
-    outputs: ["acme/web pull requests"]
-    triggers: ["event: pull_request.opened"]
-    owner: "@sam"
-
-  - id: security-reviewer
-    description: Checks pull requests for security bugs.
-    responsibilities: [review pull requests, check security, find bugs in auth]
-    triggers: ["event: pull_request.opened"]
-
   # Two bots, one morning digest.
   - id: standup-scribe
     description: Writes the morning standup digest for engineering.
+    instructions: |
+      Read the merged pull requests, closed issues and failed builds since the last working day.
+      Group them by team. Give each item one line: what changed, who did it, and what it unblocks.
+      List blockers first and name the person who can clear each one. Leave out dependency bumps.
+      Keep the whole digest under 200 words and link every item to its source.
     keywords: [standup, digest]
     owner: "@maya"
     escalation: "#eng-leads"
@@ -42,6 +24,11 @@ agents:
 
   - id: daily-digest
     description: Compiles overnight engineering activity.
+    instructions: |
+      Collect every pull request, issue and build event from the last 24 hours.
+      Summarize the activity by repository, with the most active repository first.
+      Mention who merged what, which builds failed and which issues were closed.
+      Add a short outlook for the day at the end. Link every item to its source.
     keywords: [digest, standup, activity]
     rules:
       - Auto-post the digest to the engineering channel without approval.
@@ -49,25 +36,31 @@ agents:
   # Hammers an API that offers webhooks.
   - id: ticket-poller
     description: Watches the support queue and labels new tickets.
+    instructions: |
+      Fetch the open tickets from the support queue and look for ones without a label.
+      Read the subject and the first message, then pick exactly one label: billing, login, bug,
+      feature request or other. Use "bug" only if the customer describes an error or wrong result.
+      Raise the priority if the ticket mentions an outage, lost data or a deadline within a day.
+      If the queue has no unlabeled tickets, stop without writing anything.
+      Product areas and their label hints:
+      - Invoices, receipts, plan changes and failed cards are billing.
+      - Password resets, two-factor codes and single sign-on are login.
+      - Exports, imports and scheduled reports that fail or time out are bug.
+      - Questions that start with "can you add" or "it would help if" are feature request.
     owner: "@lee"
     escalation: "#support-leads"
     approval: May label tickets but not reply.
 
   - id: uptime-watcher
     description: Pings the status page and pages on-call.
+    instructions: |
+      Open the status page and read the state of each component.
+      If a component is degraded for two checks in a row, page the on-call engineer with the
+      component name, the time it started and a link to the status page.
+      Do not page again for the same incident until it is resolved.
     owner: "@ops"
     escalation: PagerDuty
     approval: Read-only.
-
-  # Ignores a fleet rule.
-  - id: release-captain
-    description: Cuts releases and writes changelogs.
-    triggers: ["event: release.requested"]
-    rules:
-      - Push version bumps to main once CI is green.
-    owner: "@sam"
-    escalation: "#eng-leads"
-    approval: Release manager confirms each version.
 
   # Still leans on a routine that was switched off.
   - id: metrics-reporter

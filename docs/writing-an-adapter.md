@@ -23,7 +23,10 @@ and the project boundary.
 
 - `files()` lists allowed files that exist, sorted.
 - `read(path)` returns the text, or `undefined` if the file is missing or refused.
+- `stat(path)` returns the size and the path behind a symlink.
 - `skipped` explains refusals. Pass it on as `diagnostics`.
+
+With `**` in `allow`, pass `skipDirs` for directories that are not worth a walk, such as `node_modules`.
 
 `allow` globs support `*` within one directory and `**` across directories.
 
@@ -47,7 +50,7 @@ an array or a comma-separated string.
 | `triggers`, `tasks`, `routines` | What gives it work | RL003, RL005 |
 | `status` | `active`, `paused` or `disabled` | all |
 | `owner`, `escalation`, `approval` | Governance | RL004 |
-| `source` | File path relative to the root | reports |
+| `source`, `line` | File path relative to the root, and the 1-based line of the definition | reports |
 
 | Routine field | Meaning | Used by |
 | --- | --- | --- |
@@ -60,6 +63,8 @@ Two more things to get right:
 
 - **Fleet-wide rules** go in `policies` as `{ id, text, source }`. RL006 checks each agent against
   them.
+- **Files that a tool loads by name**, such as `AGENTS.md`, go in `instructionFiles`. The
+  `instruction-files` adapter already collects the ones that Codex and Claude Code read.
 - **Agents called by name** need `triggers: ["on-demand"]`. Without a trigger, task or routine, RL005
   recommends cutting the agent.
 

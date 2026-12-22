@@ -71,5 +71,5 @@ Open an issue first, so we can agree on what it should and should not flag. Then
 - [ ] Adapters read files only through `createSafeFs`, with a narrow allowlist.
 - [ ] Fixtures are invented: no real names, tokens or company data.
 - [ ] No network calls, and no new runtime dependency without prior discussion.
-- [ ] If the example report changed on purpose, update the snapshots with `npx vitest run -u` and
-      review the diff.
+- [ ] If the example report changed on purpose, update the snapshots with `npx vitest run -u`, review
+      the diff, and paste the output of `npm run --silent demo -- --no-color` into the README.

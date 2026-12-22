@@ -29,6 +29,11 @@ const RulesSchema = z.strictObject({
   RL004: ruleEntry({ require: z.array(z.enum(["owner", "escalation", "approval"])).min(1).optional() }),
   RL005: ruleEntry({}),
   RL006: ruleEntry({}),
+  RL007: ruleEntry({ minRepeated: z.number().int().min(1).optional() }),
+  RL008: ruleEntry({
+    maxBytes: z.number().int().positive().optional(),
+    warnAt: z.number().min(0).max(1).optional(),
+  }),
 });
 
 /** Lets config use either `RL003` or `RL003-polling-bloat`. */
@@ -57,6 +62,8 @@ const DEFAULTS: RuleOptions = {
   RL004: { require: ["owner", "escalation", "approval"] },
   RL005: {},
   RL006: {},
+  RL007: { minRepeated: 3 },
+  RL008: { maxBytes: 32 * 1024, warnAt: 0.8 },
 };
 
 export interface ResolvedConfig {

@@ -1,9 +1,10 @@
 import { posix } from "node:path";
 import { RosterlintError } from "../errors.js";
 import { RoutineSchema, type AgentSpec, type Policy, type Routine } from "../schema/roster.js";
-import { asRecord, extractGovernance, parseData } from "../util/parse.js";
+import { asRecord, extractGovernance, findIdLine, parseData } from "../util/parse.js";
 import { createSafeFs } from "../util/safe-fs.js";
 import { buildRoster, parseEntry } from "./build.js";
+import { readInstructionFile } from "./instruction-files.js";
 import type { Adapter, AdapterOptions } from "./types.js";
 
 const AGENTS_FILE = "AGENTS.md";
@@ -16,18 +17,22 @@ interface Section {
   level: number;
   title: string;
   body: string;
+  /** 1-based line of the heading. */
+  line: number;
 }
 
 /** Splits markdown at ATX headings, ignoring `#` lines inside fenced code. */
 export function splitSections(markdown: string): Section[] {
-  const sections: Section[] = [{ level: 0, title: "", body: "" }];
+  const sections: Section[] = [{ level: 0, title: "", body: "", line: 1 }];
   let fence: string | undefined;
-  for (const line of markdown.split(/\r?\n/)) {
+  for (const [index, line] of markdown.split(/\r?\n/).entries()) {
     const marker = /^\s*(```|~~~)/.exec(line)?.[1];
     if (marker && (!fence || fence === marker)) fence = fence ? undefined : marker;
     const heading = fence ? null : /^(#{1,6})\s+(.+?)\s*#*$/.exec(line);
-    if (heading) sections.push({ level: heading[1].length, title: heading[2].replace(/[*_`]/g, "").trim(), body: "" });
-    else sections[sections.length - 1].body += `${line}\n`;
+    if (heading) {
+      const title = heading[2].replace(/[*_`]/g, "").trim();
+      sections.push({ level: heading[1].length, title, body: "", line: index + 1 });
+    } else sections[sections.length - 1].body += `${line}\n`;
   }
   return sections;
 }
@@ -57,14 +62,14 @@ const FIELDS: Record<string, keyof AgentSpec> = {
   approval: "approval",
 };
 
-function toAgent(title: string, body: string): AgentSpec {
+function toAgent({ title, body, line }: Section): AgentSpec {
   const fields: Record<string, string> = {};
   const prose: string[] = [];
-  for (const line of body.split("\n")) {
-    const match = /^\s*(?:[-*+]\s+)?[*_]{0,2}([A-Za-z]+)[*_]{0,2}\s*:\s*[*_]{0,2}\s*(\S.*)$/.exec(line);
+  for (const text of body.split("\n")) {
+    const match = /^\s*(?:[-*+]\s+)?[*_]{0,2}([A-Za-z]+)[*_]{0,2}\s*:\s*[*_]{0,2}\s*(\S.*)$/.exec(text);
     const key = match && FIELDS[match[1].toLowerCase()];
     if (key) fields[key] = match[2].replace(/`/g, "").trim();
-    else prose.push(line);
+    else prose.push(text);
   }
   const instructions = prose.join("\n").trim();
   const status = fields.status?.toLowerCase();
@@ -80,6 +85,7 @@ function toAgent(title: string, body: string): AgentSpec {
     instructions,
     status: status === "paused" || status === "disabled" ? status : "active",
     source: AGENTS_FILE,
+    line,
   };
 }
 
@@ -92,12 +98,12 @@ export function parseAgentsMd(markdown: string): { agents: AgentSpec[]; policies
   const policies: Policy[] = [];
   const sections = splitSections(markdown);
   let container: number | undefined;
-  let current: { level: number; title: string; body: string } | undefined;
+  let current: Section | undefined;
   const finish = () => {
-    if (current) agents.push(toAgent(current.title, current.body));
+    if (current) agents.push(toAgent(current));
     current = undefined;
   };
-  for (const { level, title, body } of sections) {
+  for (const { level, title, body, line } of sections) {
     if (current && level > current.level) {
       current.body += `\n${title}\n${body}`;
       continue;
@@ -106,11 +112,11 @@ export function parseAgentsMd(markdown: string): { agents: AgentSpec[]; policies
     if (container !== undefined && level <= container) container = undefined;
     const labelled = /^(?:agent|bot)\s*[:–—-]\s*(.+)$/i.exec(title);
     if (labelled || (container !== undefined && level === container + 1)) {
-      current = { level, title: labelled?.[1] ?? title, body };
+      current = { level, title: labelled?.[1] ?? title, body, line };
       continue;
     }
     if (/^(?:the\s+)?(?:agents|bots|roster|agent roster)$/i.test(title) && level > 0) container = level;
-    if (body.trim()) policies.push({ id: slug(title) || "agents-md", text: body.trim(), source: AGENTS_FILE });
+    if (body.trim()) policies.push({ id: slug(title) || "agents-md", text: body.trim(), source: AGENTS_FILE, line });
   }
   finish();
   return { agents, policies };
@@ -129,7 +135,8 @@ export const agentsMd: Adapter = {
     const diagnostics: string[] = [];
     const routines: Routine[] = [];
     for (const source of (await fs.files()).filter((f) => f !== AGENTS_FILE)) {
-      const data = parseData((await fs.read(source)) ?? "", source);
+      const text = (await fs.read(source)) ?? "";
+      const data = parseData(text, source);
       if (data === undefined) continue;
       // One routine per file, a list, or `{ routines: [...] }`.
       const nested = asRecord(data).routines;
@@ -137,7 +144,9 @@ export const agentsMd: Adapter = {
       const fallbackId = posix.basename(source).replace(/\.\w+$/, "");
       entries.forEach((entry, i) => {
         const id = entries.length === 1 ? fallbackId : `${fallbackId}-${i + 1}`;
-        routines.push(parseEntry(RoutineSchema, { id, ...asRecord(entry) }, `routine ${i + 1}`, source, diagnostics));
+        const raw = { id, ...asRecord(entry) };
+        const line = entries.length === 1 ? 1 : findIdLine(text, Array.isArray(data) ? undefined : "routines", String(raw.id));
+        routines.push(parseEntry(RoutineSchema, raw, `routine ${i + 1}`, source, diagnostics, line));
       });
     }
     const { agents, policies } = parseAgentsMd(markdown);
@@ -147,6 +156,8 @@ export const agentsMd: Adapter = {
       agents,
       policies,
       routines,
+      // Nested files need the instruction-files adapter; this keeps `rosterlint AGENTS.md` useful.
+      instructionFiles: [await readInstructionFile(fs, AGENTS_FILE)].filter((f) => f !== undefined),
       diagnostics: [...diagnostics, ...fs.skipped],
     });
   },

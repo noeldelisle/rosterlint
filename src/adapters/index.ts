@@ -5,9 +5,10 @@ import type { NormalizedRoster } from "../schema/roster.js";
 import { agentsMd } from "./agents-md.js";
 import { claudeCode } from "./claude-code.js";
 import { genericYaml, ROSTER_FILES } from "./generic-yaml.js";
+import { instructionFiles } from "./instruction-files.js";
 import type { Adapter, AdapterOptions } from "./types.js";
 
-export const adapters: readonly Adapter[] = [genericYaml, claudeCode, agentsMd];
+export const adapters: readonly Adapter[] = [genericYaml, claudeCode, agentsMd, instructionFiles];
 
 export interface LoadOptions extends AdapterOptions {
   /** Adapter id to use. Default: every adapter that detects its files, merged into one roster. */
@@ -50,7 +51,7 @@ export async function loadRoster(path: string, options: LoadOptions = {}): Promi
     chosen = known.filter((_, i) => detected[i]);
     if (!chosen.length) {
       throw new RosterlintError(
-        `no roster found in ${path} (looked for ${ROSTER_FILES.join(", ")}, .claude/agents/*.md, AGENTS.md)`,
+        `no roster found in ${path} (looked for ${ROSTER_FILES.join(", ")}, .claude/agents/*.md, AGENTS.md, CLAUDE.md)`,
       );
     }
   }
@@ -63,6 +64,8 @@ export async function loadRoster(path: string, options: LoadOptions = {}): Promi
     agents: rosters.flatMap((r) => r.agents),
     routines: rosters.flatMap((r) => r.routines),
     integrations: rosters.flatMap((r) => r.integrations),
-    diagnostics: rosters.flatMap((r) => r.diagnostics),
+    // Two adapters may read the same file, and then report the same problem with it.
+    instructionFiles: [...new Map(rosters.flatMap((r) => r.instructionFiles).map((f) => [f.path, f])).values()],
+    diagnostics: [...new Set(rosters.flatMap((r) => r.diagnostics))],
   };
 }

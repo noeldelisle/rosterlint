@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "ESLint for agent fleets: a local, offline linter that audits multi-agent rosters and tells you what to keep, merge, or cut.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/noeldelisle/rosterlint.git"
+  },
+  "homepage": "https://github.com/noeldelisle/rosterlint#readme",
+  "bugs": {
+    "url": "https://github.com/noeldelisle/rosterlint/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -38,6 +46,11 @@
     "claude-code",
     "codex",
     "agents-md",
+    "claude-md",
+    "linter",
+    "sarif",
+    "code-scanning",
+    "github-action",
     "governance",
     "cli"
   ],
@@ -48,6 +61,7 @@
     "pretest": "npm run typecheck && npm run build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "prepublishOnly": "npm run build",
     "demo": "node dist/cli.js examples/bloated-fleet"
   },
   "dependencies": {

@@ -1,13 +1,15 @@
-import type { Agent, NormalizedRoster, Routine } from "../schema/roster.js";
+import type { Agent, InstructionFile, NormalizedRoster, Routine } from "../schema/roster.js";
 
 export type Severity = "error" | "warn";
 
 export interface EntityRef {
-  kind: "agent" | "routine" | "policy";
+  kind: "agent" | "routine" | "policy" | "file";
   id: string;
   /** Position in the roster, e.g. `agents[3]`. Unique even when ids are not. */
   key: string;
   source?: string;
+  /** 1-based line in `source`, when known. */
+  line?: number;
 }
 
 /** What the finding asks for: fold the entities together, remove the first one, or edit in place. */
@@ -25,9 +27,11 @@ export interface RuleFinding {
    * back at registration time and reports them from `guard.audit()`.
    */
   needsFullRoster?: boolean;
+  /** Set to report this finding as a warning even if the rule's level is `error`. */
+  severity?: "warn";
 }
 
-export interface Finding extends RuleFinding {
+export interface Finding extends Omit<RuleFinding, "severity"> {
   ruleId: string;
   ruleName: string;
   severity: Severity;
@@ -57,6 +61,16 @@ export interface RuleOptions {
   };
   RL005: Record<string, never>;
   RL006: Record<string, never>;
+  RL007: {
+    /** Shared sentences at which two instruction files count as copies of each other. */
+    minRepeated: number;
+  };
+  RL008: {
+    /** Codex's `project_doc_max_bytes`. */
+    maxBytes: number;
+    /** Share of `maxBytes` (0-1) at which to warn. */
+    warnAt: number;
+  };
 }
 
 export interface RuleContext {
@@ -83,14 +97,21 @@ export interface Indexed<T> {
 export function agentsOf(roster: NormalizedRoster): Indexed<Agent>[] {
   return roster.agents.map((item, i) => ({
     item,
-    ref: { kind: "agent", id: item.id, key: `agents[${i}]`, source: item.source },
+    ref: { kind: "agent", id: item.id, key: `agents[${i}]`, source: item.source, line: item.line },
   }));
 }
 
 export function routinesOf(roster: NormalizedRoster): Indexed<Routine>[] {
   return roster.routines.map((item, i) => ({
     item,
-    ref: { kind: "routine", id: item.id, key: `routines[${i}]`, source: item.source },
+    ref: { kind: "routine", id: item.id, key: `routines[${i}]`, source: item.source, line: item.line },
+  }));
+}
+
+export function instructionFilesOf(roster: NormalizedRoster): Indexed<InstructionFile>[] {
+  return roster.instructionFiles.map((item, i) => ({
+    item,
+    ref: { kind: "file", id: item.path, key: `instructionFiles[${i}]`, source: item.target ?? item.path, line: 1 },
   }));
 }
 

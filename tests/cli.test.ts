@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
+import { rules } from "../src/index.js";
 import { run } from "../src/run.js";
 import { tempProject } from "./helpers.js";
 
@@ -13,18 +15,20 @@ async function cli(...args: string[]) {
 }
 
 describe("bloated-fleet", () => {
-  it("triggers all six rules across 12 agents", async () => {
+  it("triggers every rule across 12 agents", async () => {
     const { code, stdout } = await cli(FLEET, "--format", "json");
     const report = JSON.parse(stdout);
     expect(code).toBe(1);
     expect(report.summary.agents).toBe(12);
-    expect([...new Set(report.findings.map((f: { ruleId: string }) => f.ruleId))].sort()).toEqual([
-      "RL001", "RL002", "RL003", "RL004", "RL005", "RL006",
-    ]);
+    expect([...new Set(report.findings.map((f: { ruleId: string }) => f.ruleId))].sort()).toEqual(rules.map((r) => r.id));
     for (const verdict of ["keep", "merge", "cut"]) expect(report.summary[verdict]).toBeGreaterThan(0);
   });
   it.each(["terminal", "md", "json"])("matches the %s snapshot", async (format) => {
     expect((await cli(FLEET, "--format", format, "--no-color")).stdout).toMatchSnapshot();
+  });
+  it("is quoted in the README exactly as it is printed", async () => {
+    const { stdout } = await cli(FLEET, "--no-color");
+    expect(readFileSync("README.md", "utf8")).toContain(`\`\`\`text\n${stdout}\`\`\`\n`);
   });
 });
 

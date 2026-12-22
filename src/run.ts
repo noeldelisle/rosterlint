@@ -1,3 +1,4 @@
+import { isAbsolute, relative, sep } from "node:path";
 import { Command, CommanderError, Option } from "commander";
 import pc from "picocolors";
 import { adapters, loadRoster, locateRoster } from "./adapters/index.js";
@@ -24,6 +25,12 @@ interface Flags {
   color: boolean;
 }
 
+/** Path from the working directory, or nothing if `rootDir` is not inside it. */
+function repoPath(rootDir: string): string | undefined {
+  const path = relative(process.cwd(), rootDir);
+  return isAbsolute(path) || path.split(sep)[0] === ".." ? undefined : path.split(sep).join("/");
+}
+
 /** Runs the CLI and resolves to its exit code. Never calls `process.exit`. */
 export async function run(args: readonly string[], io: CliIo): Promise<number> {
   let code = 0;
@@ -44,7 +51,8 @@ export async function run(args: readonly string[], io: CliIo): Promise<number> {
       const config = await loadConfig(rootDir, flags.config);
       const roster = await loadRoster(path, { adapter: flags.adapter ?? config.adapter, ignore: config.ignore });
       const report = lintRoster(roster, { config, target: path });
-      io.stdout(render(report, flags.format, { color: flags.color && pc.isColorSupported }));
+      const color = flags.color && pc.isColorSupported;
+      io.stdout(render(report, flags.format, { color, root: repoPath(rootDir) }));
       code = exitCodeFor(report, flags.strict ?? config.strict);
     });
   try {

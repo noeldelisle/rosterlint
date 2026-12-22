@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { RosterlintError } from "../errors.js";
 import { AgentSchema, formatZodError, RoutineSchema } from "../schema/roster.js";
-import { parseData } from "../util/parse.js";
+import { findIdLine, lineAt, parseData } from "../util/parse.js";
 import { createSafeFs } from "../util/safe-fs.js";
 import { buildRoster, parseEntry } from "./build.js";
 import type { Adapter, AdapterOptions } from "./types.js";
@@ -36,18 +36,29 @@ export const genericYaml: Adapter = {
     const source = files[0];
     if (!source) throw new RosterlintError(`no roster file (${ROSTER_FILES.join(", ")}) in ${rootDir}`);
 
-    const parsed = FileSchema.safeParse(parseData((await fs.read(source)) ?? "", source) ?? {});
+    const text = (await fs.read(source)) ?? "";
+    const parsed = FileSchema.safeParse(parseData(text, source) ?? {});
     if (!parsed.success) throw new RosterlintError(`${source}: ${formatZodError(parsed.error)}`);
     const { name, policies, agents, routines } = parsed.data;
     const diagnostics: string[] = [];
+    const lineOf = (section: string, entries: Record<string, unknown>[], i: number) => {
+      const id = String(entries[i].id);
+      const earlier = entries.slice(0, i).filter((e) => String(e.id) === id).length;
+      return findIdLine(text, section, id, earlier);
+    };
     return buildRoster("generic-yaml", {
       name,
       policies: (policies ?? []).map((p, i) => {
         const policy = typeof p === "string" ? { text: p } : p;
-        return { id: `policy-${i + 1}`, ...policy, source };
+        const at = text.indexOf(policy.text);
+        return { id: `policy-${i + 1}`, ...policy, source, line: at < 0 ? undefined : lineAt(text, at) };
       }),
-      agents: (agents ?? []).map((a, i) => parseEntry(AgentSchema, a, `agents.${i}`, source, diagnostics)),
-      routines: (routines ?? []).map((r, i) => parseEntry(RoutineSchema, r, `routines.${i}`, source, diagnostics)),
+      agents: (agents ?? []).map((a, i, all) =>
+        parseEntry(AgentSchema, a, `agents.${i}`, source, diagnostics, lineOf("agents", all, i)),
+      ),
+      routines: (routines ?? []).map((r, i, all) =>
+        parseEntry(RoutineSchema, r, `routines.${i}`, source, diagnostics, lineOf("routines", all, i)),
+      ),
       diagnostics: [...diagnostics, ...fs.skipped],
     });
   },
