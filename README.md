@@ -366,7 +366,7 @@ full report.
   files, cookies and databases are refused even through a symlink, and so is any link that leaves
   the project.
 - **Settings.** From `.mcp.json`, only server names are kept. From `settings.json`, only the default
-  permission mode, the number of ask and deny rules, and disabled server names are used. Environment
+  permission mode, the number of ask and deny rules and disabled server names are used. Environment
   values, arguments and headers are never copied.
 - **Redaction.** Strings that look like credentials are masked in every report and MCP result. This
   is a safety net, not a secret scanner.
