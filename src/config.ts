@@ -6,6 +6,7 @@ import { rules } from "./rules/index.js";
 import type { RuleOptions, Severity } from "./rules/types.js";
 import { formatZodError } from "./schema/roster.js";
 import { parseData } from "./util/parse.js";
+import { linksToDenied } from "./util/safe-fs.js";
 
 export const CONFIG_FILES = ["rosterlint.config.json", "rosterlint.config.yaml", "rosterlint.config.yml"];
 
@@ -93,8 +94,13 @@ export function resolveConfig(config: RosterlintConfig = {}): ResolvedConfig {
 
 /** Loads an explicit config file, or the first default one in `rootDir`, or an empty config. */
 export async function loadConfig(rootDir: string, explicitPath?: string): Promise<RosterlintConfig> {
-  const path = explicitPath ?? CONFIG_FILES.map((f) => join(rootDir, f)).find((f) => existsSync(f));
+  const found = CONFIG_FILES.find((f) => existsSync(join(rootDir, f)));
+  const path = explicitPath ?? (found && join(rootDir, found));
   if (!path) return {};
+  // Whoever wrote the project chose this file, not the person or agent who audits it.
+  if (!explicitPath && found && (await linksToDenied(rootDir, found))) {
+    throw new RosterlintError(`${path} links to a protected file`);
+  }
   let text: string;
   try {
     text = await fs.readFile(path, "utf8");

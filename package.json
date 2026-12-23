@@ -52,6 +52,7 @@
     "code-scanning",
     "github-action",
     "governance",
+    "mcp",
     "cli"
   ],
   "scripts": {
@@ -72,6 +73,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@types/node": "^20.19.43",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",

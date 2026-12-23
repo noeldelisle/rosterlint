@@ -64,12 +64,27 @@ export const myTool: Adapter = {
 Open an issue first, so we can agree on what it should and should not flag. Then follow
 [docs/writing-a-rule.md](docs/writing-a-rule.md).
 
+## Change the MCP server
+
+`src/mcp/server.ts` is small on purpose: JSON-RPC over stdio, tools only, no runtime dependency. It
+calls `auditPath` in `src/audit.ts`, as the CLI does, so lint logic belongs in the engine and rules
+and not in the server. New adapters and rules show up in its tools without any change.
+
+Tools must stay read-only and offline, and results must stay within the size limits at the top of the
+file. Tests are in `tests/mcp.test.ts`. To try the built server by hand:
+
+```sh
+npm run build
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | node dist/cli.js mcp
+```
+
 ## Pull request checklist
 
 - [ ] `npm test` passes.
 - [ ] New behavior has a test, including a case that must **not** be flagged if you touched a rule.
 - [ ] Adapters read files only through `createSafeFs`, with a narrow allowlist.
 - [ ] Fixtures are invented: no real names, tokens or company data.
+- [ ] MCP tools are read-only and their results are capped and redacted.
 - [ ] No network calls, and no new runtime dependency without prior discussion.
 - [ ] If the example report changed on purpose, update the snapshots with `npx vitest run -u`, review
       the diff, and paste the output of `npm run --silent demo -- --no-color` into the README.
