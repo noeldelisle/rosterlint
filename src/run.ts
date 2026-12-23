@@ -1,16 +1,19 @@
 import { isAbsolute, relative, sep } from "node:path";
 import { Command, CommanderError, Option } from "commander";
 import pc from "picocolors";
-import { adapters, loadRoster, locateRoster } from "./adapters/index.js";
-import { loadConfig } from "./config.js";
-import { exitCodeFor, lintRoster } from "./engine.js";
+import { adapters } from "./adapters/index.js";
+import { auditPath } from "./audit.js";
 import { RosterlintError } from "./errors.js";
+import { runMcpServer } from "./mcp/server.js";
 import { FORMATS, render, type Format } from "./reporters/index.js";
 import { sanitize } from "./util/redact.js";
 import { VERSION } from "./version.js";
 
 /** rosterlint could not run: bad flags, path, config or roster file. */
 export const EXIT_FAILURE = 3;
+
+/** `mcp` is the one path that needs a prefix, because the first argument also names the subcommand. */
+const MCP_DIR_HINT = "To lint a directory named mcp, use `rosterlint ./mcp`.";
 
 export interface CliIo {
   stdout: (text: string) => void;
@@ -34,7 +37,7 @@ function repoPath(rootDir: string): string | undefined {
 /** Runs the CLI and resolves to its exit code. Never calls `process.exit`. */
 export async function run(args: readonly string[], io: CliIo): Promise<number> {
   let code = 0;
-  const program = new Command("rosterlint")
+  const lint = new Command("rosterlint")
     .description("Audit an agent roster and report what to keep, merge or cut.")
     .version(VERSION)
     .argument("[path]", "project directory or roster file", ".")
@@ -44,19 +47,25 @@ export async function run(args: readonly string[], io: CliIo): Promise<number> {
     .option("-a, --adapter <id>", `use one adapter: ${adapters.map((a) => a.id).join(", ")} (default: all that match)`)
     .option("--no-color", "disable colors")
     .addHelpText("after", "\nExit codes: 0 pass, 1 errors, 2 warnings with --strict, 3 could not run")
-    .exitOverride()
-    .configureOutput({ writeOut: io.stdout, writeErr: io.stderr })
+    .addHelpText("after", `\n\`rosterlint mcp\` runs the local MCP server on stdio. ${MCP_DIR_HINT}`)
     .action(async (path: string, flags: Flags) => {
-      const { rootDir } = await locateRoster(path);
-      const config = await loadConfig(rootDir, flags.config);
-      const roster = await loadRoster(path, { adapter: flags.adapter ?? config.adapter, ignore: config.ignore });
-      const report = lintRoster(roster, { config, target: path });
+      const { report, rootDir, exitCode } = await auditPath(path, flags);
       const color = flags.color && pc.isColorSupported;
       io.stdout(render(report, flags.format, { color, root: repoPath(rootDir) }));
-      code = exitCodeFor(report, flags.strict ?? config.strict);
+      code = exitCode;
     });
+  const mcp = new Command("rosterlint mcp")
+    .description("Run the local, read-only MCP server on stdio.")
+    .showHelpAfterError(MCP_DIR_HINT)
+    .action(async () => {
+      if (process.stdin.isTTY) io.stderr(`rosterlint: MCP server waiting for a client on stdin. ${MCP_DIR_HINT}\n`);
+      await runMcpServer();
+    });
+  // Not a commander subcommand: that would also claim `-- mcp`, `--strict mcp` and a path named `help`.
+  const [program, rest] = args[0] === "mcp" ? [mcp, args.slice(1)] : [lint, args];
+  program.exitOverride().configureOutput({ writeOut: io.stdout, writeErr: io.stderr });
   try {
-    await program.parseAsync(args, { from: "user" });
+    await program.parseAsync(rest, { from: "user" });
   } catch (error) {
     // Commander has already printed its own message; --help and --version arrive here with code 0.
     if (error instanceof CommanderError) return error.exitCode === 0 ? 0 : EXIT_FAILURE;

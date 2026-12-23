@@ -251,7 +251,12 @@ rosterlint [path] [options]
   -c, --config <path>     config file
   -a, --adapter <id>      use one adapter instead of all that match
       --no-color          disable colors
+
+rosterlint mcp            run the local MCP server on stdio
 ```
+
+`mcp` is the subcommand only as the first argument. To lint a directory with that name, use
+`rosterlint ./mcp`.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -326,22 +331,54 @@ routines"; `audit()` covers those.
 `loadRoster(path)`, `lintRoster(roster)` and `render(report, format)` are exported for scripts. The
 report holds the token estimate in `tokens`.
 
+## MCP server
+
+`rosterlint mcp` is a small, read-only MCP server that runs on your machine and talks over stdio. An
+agent can use it to audit a roster without a shell. Add it to your client's config:
+
+```json
+{
+  "mcpServers": {
+    "rosterlint": { "command": "npx", "args": ["-y", "rosterlint", "mcp"] }
+  }
+}
+```
+
+From a clone, use `node` as the command and `["/absolute/path/to/rosterlint/dist/cli.js", "mcp"]` as
+the arguments.
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `rosterlint_audit` | `path`, optional `adapter` and `strict` | The CLI's JSON report, plus `passed` and `omitted` |
+| `rosterlint_list_rules` | none | Rules with their default level, and adapter ids |
+
+The audit uses the config file and `.rosterlintignore` of the project, like the CLI. A relative `path`
+starts at the directory the client runs the server in, so absolute paths are safer.
+
+Reports are capped at about 40,000 characters of JSON. Errors come first, then as many warnings as
+fit. Long texts are cut at 300 characters and lists inside a finding or verdict at 10 entries.
+`summary` always counts the whole roster and `omitted` says how much was left out. Run the CLI for the
+full report.
+
 ## Safety
 
 - **Allowlist.** Each adapter can open only the files listed above. `.env` files, keys, credential
   files, cookies and databases are refused even through a symlink, and so is any link that leaves
   the project.
 - **Settings.** From `.mcp.json`, only server names are kept. From `settings.json`, only the default
-  permission mode, the number of ask and deny rules, and disabled server names are used. Environment
+  permission mode, the number of ask and deny rules and disabled server names are used. Environment
   values, arguments and headers are never copied.
-- **Redaction.** Strings that look like credentials are masked in every report. This is a safety
-  net, not a secret scanner.
+- **Redaction.** Strings that look like credentials are masked in every report and MCP result. This
+  is a safety net, not a secret scanner.
 - **No code execution.** Config and frontmatter are data only.
+- **Read-only MCP server.** It uses the same allowlist and redaction, opens no socket and writes no
+  files. It can audit any path that your user account can read, so connect it only to agents you
+  trust with that.
 
 ## Roadmap
 
-v0.2 plans: `beforeDispatch` and `beforeOutput` runtime hooks, an NDJSON event ledger, and a local
-MCP server. The hook types are already exported, but nothing calls them yet.
+v0.2 plans: `beforeDispatch` and `beforeOutput` runtime hooks and an NDJSON event ledger. The hook
+types are already exported, but nothing calls them yet.
 
 More adapters are welcome: Grok Bot, Muse Code, CrewAI, LangGraph, A2A Agent Cards. See
 [CONTRIBUTING.md](CONTRIBUTING.md).

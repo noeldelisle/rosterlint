@@ -19,6 +19,15 @@ export function isDenied(relPath: string): boolean {
   return relPath.split(/[\\/]/).some((part) => DENIED_NAMES.some((re) => re.test(part)));
 }
 
+/** True if a file that is read by its fixed name, such as the config, is really a link to a protected one. */
+export async function linksToDenied(rootDir: string, name: string): Promise<boolean> {
+  try {
+    return isDenied(relative(await fs.realpath(rootDir), await fs.realpath(join(rootDir, name))));
+  } catch {
+    return false; // Missing, so there is nothing to protect.
+  }
+}
+
 export interface SafeFsOptions {
   /** Globs, relative to the root, that the adapter may read. Nothing else can be opened. */
   allow: readonly string[];
@@ -42,9 +51,11 @@ export interface SafeFs {
 
 /** The only way adapters touch the disk. Enforces allowlist, denylist, ignore file and root. */
 export async function createSafeFs(rootDir: string, options: SafeFsOptions): Promise<SafeFs> {
-  const ignoreFile = await fs.readFile(join(rootDir, IGNORE_FILE), "utf8").catch(() => "");
-  const ignored = createIgnore([...ignoreFile.split(/\r?\n/), ...(options.ignore ?? [])]);
   const skipped: string[] = [];
+  let ignoreFile = "";
+  if (await linksToDenied(rootDir, IGNORE_FILE)) skipped.push(`skipped ${IGNORE_FILE}: protected file name`);
+  else ignoreFile = await fs.readFile(join(rootDir, IGNORE_FILE), "utf8").catch(() => "");
+  const ignored = createIgnore([...ignoreFile.split(/\r?\n/), ...(options.ignore ?? [])]);
   let realRoot = rootDir;
   try {
     realRoot = realpathSync(rootDir);
